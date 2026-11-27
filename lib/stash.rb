@@ -32,11 +32,17 @@ module Lich
       return container_to_check
     end
 
-    def self.try_or_fail(seconds: 2, command: nil)
+    # Sends command, then waits up to seconds for the block to return truthy.
+    # The block receives the line fput returned. With max above 0, resends up
+    # to max more times before raising.
+    def self.try_or_fail(seconds: 2, command: nil, max: 0, tries: 0, &block)
       result = fput(command)
       expiry = Time.now + seconds
-      wait_until do yield(result) || Time.now > expiry end
-      fail "Error[command: #{command}, seconds: #{seconds}]" if Time.now > expiry
+      wait_until do block.call(result) || Time.now > expiry end
+      return unless Time.now > expiry
+      return try_or_fail(seconds: seconds, command: command, max: max, tries: tries + 1, &block) if tries < max
+
+      fail "Error[command: #{command}, seconds: #{seconds}]"
     end
 
     def self.add_to_bag(bag, item)
