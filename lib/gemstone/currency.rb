@@ -198,8 +198,11 @@ module Lich
       #
       # @return [void]
       def self.sync_notes_from_inventory
-        # Get all note-like items from GameObj.inv
-        inv_notes = GameObj.inv.select { |item| item.is_a?(Note) } # TODO: that's not how this works, unfortunately
+        # TODO: GameObj items are never Note objects. Match by noun instead, as
+        # Bank does with Bank::NOTE_NOUN (and Bank.notes_in(container) for one
+        # container), then build Note objects using Bank.note_value and the
+        # @note_names town table.
+        inv_notes = GameObj.inv.select { |item| item.is_a?(Note) }
         inv_note_ids = inv_notes.map(&:id)
 
         # Remove notes from our inventory that are no longer in GameObj.inv
@@ -215,55 +218,16 @@ module Lich
       #
       # @return [Integer] the total amount of money
       def self.total_money
-        # TODO: Implement central intelligence for total money calculation
-      end
-
-      # Withdraws a specified amount of silver from the bank.
-      #
-      # @param amount [Integer] the amount of silver to withdraw
-      # @return [Boolean] true if successful, false otherwise
-      def self.get_silver(amount)
-        # TODO: Implement silver withdrawal logic
-      end
-
-      # Withdraws a note of a specified denomination.
-      #
-      # @param denomination [String] the type of note to withdraw
-      # @return [Boolean] true if successful, false otherwise
-      def self.get_note(denomination)
-        # TODO: Implement note withdrawal logic
-        # When implemented, add retrieved note to inventory with add_note_to_inventory
-      end
-
-      # Deposits silver into the bank.
-      #
-      # @param amount [Integer, Symbol] the amount to deposit, or :all to deposit all silver
-      # @return [Boolean] true if successful, false otherwise
-      def self.deposit_silver(amount)
-        # TODO: Implement silver deposit logic
-      end
-
-      # Deposits a note into the bank.
-      #
-      # @return [Boolean] true if successful, false otherwise
-      def self.deposit_note
-        # TODO: Implement note deposit logic
-        # When implemented, remove note from inventory with remove_note_from_inventory
-      end
-
-      # Deposits all money and notes into the bank.
-      #
-      # @return [Boolean] true if successful, false otherwise
-      def self.deposit_all
-        # TODO: Implement deposit all logic
-        # When implemented, clear notes from inventory with clear_notes_inventory
+        # TODO: Combine Currency.silver_total (carried + containers),
+        # Currency.notes (WEALTH NOTES total) and Bank.account[:total].
       end
 
       # Gets information about notes in possession.
       #
       # @return [Array<Note>] list of Note objects
       def self.get_notes
-        # TODO: Implement get notes logic
+        # TODO: Implement get notes logic (all containers, not only the STOW
+        # default that Bank.notes_in uses)
       end
 
       # Gets information about notes in a specific town.
@@ -278,21 +242,27 @@ module Lich
       #
       # @return [Note] a Note object to use
       def self.get_note_to_use
-        # TODO: Implement get note to use logic
+        # TODO: Implement get note to use logic; Bank.local_bank can tell which
+        # town the character is standing in.
       end
 
 =begin
-  Something that centrally and intelligently handles common script tasks
-  (how much money do I have,
-    go get x silvers,
-    go get x note,
-    go deposit silvers (x or all),
-    go deposit a note,
-    go deposit everything,
-    what note(s) do I have,
-    what note(s) do I have for this town,
-    get my note to use, etc
-  )...
+  Note-aware helpers layered on Lich::Gemstone::Bank and Currency.
+
+  Covered upstream (use these, do not reimplement):
+    go get x silvers         -> Bank.withdraw(x)
+    go get x note            -> Bank.withdraw(x, note: true)
+    go deposit silvers       -> Bank.deposit(x) / Bank.deposit
+    go deposit a note        -> Bank.deposit_note
+    silver carried / total   -> Currency.silver, Currency.silver_total
+    note total               -> Currency.notes
+
+  Still to build here:
+    how much money do I have (total_money),
+    what note(s) do I have (get_notes),
+    what note(s) do I have for this town (get_notes_for_town),
+    get my note to use (get_note_to_use),
+    expand options from here
 =end
     end
   end
